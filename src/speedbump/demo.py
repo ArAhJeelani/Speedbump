@@ -34,7 +34,10 @@ def describe(event: Event) -> str:
 
 def render_book(book: OrderBook, recent: deque[Trade]) -> list[str]:
     bids, asks = book.depth(Side.BUY, LEVELS), book.depth(Side.SELL, LEVELS)
-    lines = [f"{'BIDS':^21}   {'ASKS':^21}".rstrip(), f"{'qty':>8} {'price':>12}   price        qty"]
+    lines = [
+        f"{'BIDS':^21}   {'ASKS':^21}".rstrip(),
+        f"{'qty':>8} {'price':>12}   price        qty",
+    ]
     for i in range(LEVELS):
         bid = f"{bids[i][1]:>8} {format_cents(bids[i][0]):>12}" if i < len(bids) else " " * 21
         ask = f"{format_cents(asks[i][0]):<12} {asks[i][1]:<8}" if i < len(asks) else ""
