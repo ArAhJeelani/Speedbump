@@ -1,0 +1,27 @@
+"""Command line entry point: `python -m speedbump demo ...` or `speedbump demo ...`."""
+
+import argparse
+import sys
+from collections.abc import Sequence
+
+from speedbump.demo import run_demo
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="speedbump", description="SpeedBump exchange simulator")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    demo = commands.add_parser("demo", help="replay seeded random orders through the book")
+    demo.add_argument("--seed", type=int, default=42, help="random seed (default 42)")
+    demo.add_argument("--orders", type=int, default=200, help="new orders to send (default 200)")
+    demo.add_argument(
+        "--delay", type=float, default=0.0, help="seconds to pause between events (default 0)"
+    )
+
+    args = parser.parse_args(argv)
+    if args.orders < 0:
+        parser.error("--orders must be >= 0")
+    if args.delay < 0:
+        parser.error("--delay must be >= 0")
+    run_demo(args.seed, args.orders, args.delay, sys.stdout)
+    return 0
