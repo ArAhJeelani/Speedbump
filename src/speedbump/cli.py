@@ -1,15 +1,19 @@
-"""Command line entry point: `python -m speedbump demo ...` or `speedbump demo ...`."""
+"""Command line entry point: `python -m speedbump <command> ...` or `speedbump <command>`."""
 
 import argparse
 import sys
 from collections.abc import Sequence
 
+from speedbump.data.cli import add_data_commands, run_data_command
 from speedbump.demo import run_demo
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="speedbump", description="SpeedBump exchange simulator")
+    parser = argparse.ArgumentParser(
+        prog="speedbump", description="SpeedBump quantitative trading research platform"
+    )
     commands = parser.add_subparsers(dest="command", required=True)
+    add_data_commands(commands)
 
     demo = commands.add_parser("demo", help="replay seeded random orders through the book")
     demo.add_argument("--seed", type=int, default=42, help="random seed (default 42)")
@@ -21,6 +25,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("gui", help="open the desktop interface")
 
     args = parser.parse_args(argv)
+    if args.command == "data":
+        return run_data_command(args)
     if args.command == "gui":
         # Imported here so the terminal demo still works where tkinter is missing.
         from speedbump.gui import run_gui
