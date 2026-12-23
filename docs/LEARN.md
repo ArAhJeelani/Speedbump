@@ -163,7 +163,25 @@ piece of code. If anything else draws a random number, your sequence changes. A 
 `random.Random(seed)` object belongs to the generator alone, so the same seed always
 produces the same orders.
 
-## 8. Ten interview questions
+## 8. The desktop interface
+
+`python -m speedbump gui` opens a tkinter window. Two design ideas are worth knowing:
+
+- **Logic and display are separate.** `session.py` holds a `Session`: the book, the
+  stats, the recent trades, the queue of generated events, and the next order ID. It has
+  no GUI code, so `tests/test_session.py` tests it without a screen. `gui.py` only reads
+  user input, calls a `Session` method, and then redraws everything from the session's
+  state in `refresh()`. Redrawing everything after every change is simpler than updating
+  individual rows, and with tens of rows it is cheap enough.
+- **No blocking loops.** "Play" does not use `while` and `sleep`; that would freeze the
+  window. Instead, `root.after(ms, self._tick)` asks Tk to call `_tick` later, and each
+  tick schedules the next one. Pause cancels the pending tick with `after_cancel`. Without
+  that, a quick Pause followed by Play would leave two loops running at once.
+
+Prices are typed in dollars but parsed from the text (`parse_dollars`), never through
+`float`: `float("100.05") * 100` is `10004.999999999998`.
+
+## 9. Ten interview questions
 
 **1. Why store prices as integer cents instead of floats?**
 Floats are binary and cannot represent most decimals exactly (`0.1 + 0.2 != 0.3`).

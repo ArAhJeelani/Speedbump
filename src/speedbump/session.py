@@ -51,11 +51,8 @@ class Session:
         return f"{describe(order)} -> {outcome}"
 
     def cancel(self, order_id: int) -> str:
-        trader = "you"
-        for order, _ in self.book.resting_orders():
-            if order.order_id == order_id:
-                trader = order.trader
-        return f"#{order_id} CANCEL -> {apply(self.book, Cancel(order_id, trader), self.stats, self.trades)}"
+        outcome = apply(self.book, Cancel(order_id, "manual"), self.stats, self.trades)
+        return f"#{order_id} CANCEL -> {outcome}"
 
     def load_flow(self, seed: int, n_orders: int) -> int:
         """Queue seeded random flow. The generator numbers its orders 1..n, so shift them

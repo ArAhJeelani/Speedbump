@@ -24,6 +24,34 @@ python -m speedbump demo --seed 42 --orders 200
 python -m speedbump demo --seed 42 --orders 200 --delay 0.1   # watch it step by step
 ```
 
+## Desktop interface
+
+```bash
+python -m speedbump gui
+```
+
+A window built with tkinter, which ships with Python, so there are still no runtime
+dependencies. It contains:
+
+- **New order**: choose a trader, buy or sell, limit or market, a quantity, and a price
+  in dollars (for example `100.05`). Invalid input is shown in red and changes nothing.
+- **Order book ladder**: the top 8 levels on each side, with asks above and bids below,
+  meeting at the spread.
+- **Trades**: every execution, newest first, with the buyer, the seller, and which side
+  was the taker.
+- **Resting orders**: every order waiting in the book. Select one or more, then press
+  **Cancel selected**.
+- **Random order flow**: load a seeded stream of orders (the same generator the demo
+  uses), then **Step** through it one event at a time, or **Play** it at an adjustable
+  delay. You can place your own orders in between.
+- **Activity log and summary**: every event and its outcome, plus totals.
+
+The window is a thin layer over `session.py`, which holds all the logic and is tested
+without a display. Its controls are also tested by pressing them from code; in CI the
+GUI tests run under a virtual display (xvfb).
+
+## Terminal demo details
+
 Without `--delay`, the demo prints the final book, the five most recent trades, and a
 summary. With `--delay`, it redraws the screen after every event (order or cancel) and
 pauses for that many seconds. The same seed always gives the same output.
@@ -63,6 +91,9 @@ The same three run on every push in GitHub Actions (`.github/workflows/ci.yml`).
 | Order IDs can never be reused, even after a fill or cancel | Keeps trades and cancels unambiguous. A *rejected* order's ID was never accepted, so it can be reused. |
 | No self-trade prevention | Not required yet. In the demo, a random trader can trade with themselves. |
 | The engine has no clock and no randomness | Arrival order is the call order. This makes every run reproducible and easy to test. |
+| GUI prices are typed in dollars but parsed as text, never as floats | `float("100.05") * 100` is `10004.999999999998`. Splitting the string gives exactly 10005. |
+| GUI logic lives in `session.py`, not in the window code | The logic can be tested without a screen, and the window only redraws from state. |
+| Loaded random flow gets order IDs after the ones already used | The generator numbers its orders from 1. Shifting them avoids duplicate-ID rejections when it is mixed with manual orders. |
 | `--orders N` counts new orders | Cancels are extra events mixed in between them, so a run has more than N events. |
 | The generator does not look at the book | It cancels orders it previously sent, and some of those have already filled. The demo reports these as "too late". |
 

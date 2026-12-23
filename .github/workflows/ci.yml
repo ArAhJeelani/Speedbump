@@ -21,5 +21,7 @@ jobs:
         run: ruff check .
       - name: Types
         run: mypy --strict src
+      - name: Virtual display for GUI tests
+        run: sudo apt-get install -y xvfb
       - name: Tests
-        run: pytest
+        run: xvfb-run -a pytest -rs

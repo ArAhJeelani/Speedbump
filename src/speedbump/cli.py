@@ -18,7 +18,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--delay", type=float, default=0.0, help="seconds to pause between events (default 0)"
     )
 
+    commands.add_parser("gui", help="open the desktop interface")
+
     args = parser.parse_args(argv)
+    if args.command == "gui":
+        # Imported here so the terminal demo still works where tkinter is missing.
+        from speedbump.gui import run_gui
+
+        run_gui()
+        return 0
     if args.orders < 0:
         parser.error("--orders must be >= 0")
     if args.delay < 0:
