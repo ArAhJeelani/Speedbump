@@ -26,7 +26,7 @@ def feed(indicator: Indicator, values: Sequence[int | str]) -> list[Decimal | No
     return [indicator.update(Decimal(v)) for v in values]
 
 
-def D(*values: int | str | None) -> list[Decimal | None]:  # noqa: N802 - reads like a literal
+def D(*values: int | str | None) -> list[Decimal | None]:
     return [None if v is None else Decimal(v) for v in values]
 
 
@@ -98,7 +98,9 @@ prices = st.lists(st.integers(0, 50_000).map(lambda c: Decimal(c) / 100), min_si
 windows = st.integers(1, 25)
 
 
-def run(make: Callable[[int], Indicator], values: list[Decimal], window: int) -> list[Decimal | None]:
+def run(
+    make: Callable[[int], Indicator], values: list[Decimal], window: int
+) -> list[Decimal | None]:
     indicator = make(window)
     return [indicator.update(v) for v in values]
 

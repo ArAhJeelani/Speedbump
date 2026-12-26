@@ -1,4 +1,5 @@
-"""`speedbump data ...` commands: import, synth, validate, verify, stats, split, formats.
+"""`speedbump data ...` commands: download, import, synth, validate, verify, stats, split,
+formats.
 
 Exit codes: 0 success, 1 the data is invalid or fails an integrity check,
 2 bad command-line arguments.
@@ -7,6 +8,7 @@ Exit codes: 0 success, 1 the data is invalid or fails an integrity check,
 import argparse
 import datetime as dt
 import sys
+import time
 from pathlib import Path
 from typing import TextIO
 
@@ -21,9 +23,13 @@ from speedbump.data.partition import chronological_split
 from speedbump.data.stats import compute_stats
 from speedbump.data.storage import DatasetIntegrityError, load_dataset, save_dataset
 from speedbump.data.synthetic import generate_synthetic
+from speedbump.data.twelvedata import ADJUSTMENTS, ProviderError, api_key, download, load_universe
 
 DEFAULT_OUT = Path("data") / "processed"
 MAX_ISSUES_SHOWN = 25
+DATA_DIR = Path("data")
+# Twelve Data's free plan allows 8 requests a minute; one every 8 s stays under it.
+REQUEST_PAUSE_SECONDS = 8.0
 SYNTHETIC_BANNER = "*** SYNTHETIC DATA: generated for testing, NOT real market observations ***"
 
 
@@ -38,6 +44,17 @@ def add_data_commands(commands: "argparse._SubParsersAction[argparse.ArgumentPar
     data = commands.add_parser("data", help="historical market data tools")
     sub = data.add_subparsers(dest="data_command", required=True)
     adjustments = [a.value for a in PriceAdjustment]
+
+    dl = sub.add_parser("download", help="download daily bars from Twelve Data (needs "
+                        "the TWELVEDATA_API_KEY environment variable)")
+    dl.add_argument("symbols", nargs="*", help="ticker symbols, e.g. SPY QQQ")
+    dl.add_argument("--universe", type=Path, help="JSON universe file (symbols + dates)")
+    dl.add_argument("--start", type=_date, help="first date, YYYY-MM-DD")
+    dl.add_argument("--end", type=_date, help="last date, YYYY-MM-DD")
+    dl.add_argument("--adjust", choices=list(ADJUSTMENTS), default="all",
+                    help="price adjustment requested from the provider (default all)")
+    dl.add_argument("--data-dir", type=Path, default=DATA_DIR,
+                    help="raw responses go to DIR/raw, datasets to DIR/processed")
 
     imp = sub.add_parser("import", help="validate a CSV file and save it as a dataset")
     imp.add_argument("file", type=Path)
@@ -84,6 +101,8 @@ def run_data_command(args: argparse.Namespace, out: TextIO | None = None) -> int
     out = out or sys.stdout
     try:
         match args.data_command:
+            case "download":
+                return _download(args, out)
             case "import":
                 return _import(args, out)
             case "synth":
@@ -113,6 +132,42 @@ def run_data_command(args: argparse.Namespace, out: TextIO | None = None) -> int
         sys.stderr.write(f"error: {err}\n")
         return 2
     raise AssertionError(f"unhandled data command {args.data_command}")
+
+
+def _download(args: argparse.Namespace, out: TextIO) -> int:
+    if args.universe:
+        universe = load_universe(args.universe)
+        symbols, start, end, adjust = (universe.symbols, universe.start, universe.end,
+                                       universe.adjust)
+    else:
+        if not args.symbols or args.start is None or args.end is None:
+            raise ValueError("give SYMBOLS with --start and --end, or --universe FILE")
+        symbols, start, end, adjust = tuple(args.symbols), args.start, args.end, args.adjust
+    try:
+        key = api_key()
+    except ProviderError as err:
+        out.write(f"BLOCKED: {err}\n")
+        return 1
+    failures = 0
+    for i, symbol in enumerate(symbols):
+        if i:
+            time.sleep(REQUEST_PAUSE_SECONDS)
+        try:
+            # The wall clock is read here only to record when the data was downloaded.
+            report = download(symbol, start, end, args.data_dir, adjust=adjust, key=key,
+                              retrieved_at=dt.datetime.now(dt.UTC))
+        except ProviderError as err:
+            out.write(f"FAILED {symbol}: {err}\n")
+            failures += 1
+            continue
+        m = report.dataset.metadata
+        out.write(f"Saved {m.record_count} bars of {m.symbol} ({m.start} to {m.end}, "
+                  f"{m.adjustment.value}) to {report.path}\n"
+                  f"  checksum {m.checksum}\n  retrieved {m.retrieved_on}; weekdays "
+                  f"without a bar (holidays or missing): {report.missing_weekdays}\n")
+        for warning in report.warnings:
+            out.write(f"  warning: {warning}\n")
+    return 1 if failures else 0
 
 
 def _import(args: argparse.Namespace, out: TextIO) -> int:

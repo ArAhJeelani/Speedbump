@@ -1,0 +1,16 @@
+{
+  "description": "Pre-registered research universe, chosen before any results were seen. Liquid, long-lived US-listed ETFs covering different asset classes, so strategies are tested on stocks, bonds and gold rather than only on equities. 2010-2025 includes the 2011 euro crisis, the 2015-16 sell-off, the 2020 crash and rebound, the 2022 stock-and-bond bear market and the 2023-25 recovery. Caveat: every ticker was picked because it still exists and is popular today (survivorship bias).",
+  "provider": "twelvedata",
+  "adjust": "all",
+  "start": "2010-01-01",
+  "end": "2025-12-31",
+  "symbols": [
+    {"symbol": "SPY", "why": "US large-cap stocks (S&P 500); the standard benchmark"},
+    {"symbol": "QQQ", "why": "US large-cap growth/technology (Nasdaq-100)"},
+    {"symbol": "IWM", "why": "US small-cap stocks (Russell 2000)"},
+    {"symbol": "EFA", "why": "Developed markets outside North America"},
+    {"symbol": "EEM", "why": "Emerging-market stocks"},
+    {"symbol": "TLT", "why": "Long-term US Treasury bonds"},
+    {"symbol": "GLD", "why": "Gold"}
+  ]
+}

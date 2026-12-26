@@ -1,0 +1,65 @@
+{
+  "name": "real_etfs",
+  "description": "Main pre-registered comparison on real ETF data (validation partition only). Costs: 1 bp fee + 5 bps slippage per trade. Data: python -m speedbump data download --universe experiments/universe.json",
+  "datasets": [
+    "data/processed/SPY.csv",
+    "data/processed/QQQ.csv",
+    "data/processed/IWM.csv",
+    "data/processed/EFA.csv",
+    "data/processed/EEM.csv",
+    "data/processed/TLT.csv",
+    "data/processed/GLD.csv"
+  ],
+  "partition": "validation",
+  "capital": "10000",
+  "costs": {
+    "fee_fixed": "0",
+    "fee_bps": "1",
+    "slippage_bps": "5"
+  },
+  "strategies": [
+    {
+      "name": "buy-and-hold"
+    },
+    {
+      "name": "cash"
+    },
+    {
+      "name": "random",
+      "params": {
+        "seed": 42,
+        "trade_probability": 0.05
+      }
+    },
+    {
+      "name": "trend",
+      "params": {
+        "short_window": 50,
+        "long_window": 200,
+        "average": "sma"
+      }
+    },
+    {
+      "name": "mean-reversion",
+      "params": {
+        "window": 20,
+        "entry_z": "-2",
+        "exit_z": "0"
+      }
+    },
+    {
+      "name": "momentum",
+      "params": {
+        "lookback": 126,
+        "threshold": "0"
+      }
+    },
+    {
+      "name": "breakout",
+      "params": {
+        "entry_window": 55,
+        "exit_window": 20
+      }
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "name": "real_etfs_high_cost",
+  "description": "Cost sensitivity: the same pre-registered strategies with 5 bp fee + 20 bps slippage per trade.",
+  "datasets": [
+    "data/processed/SPY.csv",
+    "data/processed/QQQ.csv",
+    "data/processed/IWM.csv",
+    "data/processed/EFA.csv",
+    "data/processed/EEM.csv",
+    "data/processed/TLT.csv",
+    "data/processed/GLD.csv"
+  ],
+  "partition": "validation",
+  "capital": "10000",
+  "costs": {
+    "fee_fixed": "0",
+    "fee_bps": "5",
+    "slippage_bps": "20"
+  },
+  "strategies": [
+    {
+      "name": "buy-and-hold"
+    },
+    {
+      "name": "cash"
+    },
+    {
+      "name": "random",
+      "params": {
+        "seed": 42,
+        "trade_probability": 0.05
+      }
+    },
+    {
+      "name": "trend",
+      "params": {
+        "short_window": 50,
+        "long_window": 200,
+        "average": "sma"
+      }
+    },
+    {
+      "name": "mean-reversion",
+      "params": {
+        "window": 20,
+        "entry_z": "-2",
+        "exit_z": "0"
+      }
+    },
+    {
+      "name": "momentum",
+      "params": {
+        "lookback": 126,
+        "threshold": "0"
+      }
+    },
+    {
+      "name": "breakout",
+      "params": {
+        "entry_window": 55,
+        "exit_window": 20
+      }
+    }
+  ]
+}
