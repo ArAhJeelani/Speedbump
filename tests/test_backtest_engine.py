@@ -9,8 +9,8 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from speedbump.backtest.costs import CostModel
-from speedbump.backtest.engine import run_engine
-from speedbump.backtest.results import max_drawdown, summarize
+from speedbump.backtest.engine import EngineRun, run_engine
+from speedbump.backtest.results import BacktestResult, max_drawdown, summarize
 from speedbump.backtest.strategy import (
     BuyAndHold,
     CashOnly,
@@ -18,6 +18,7 @@ from speedbump.backtest.strategy import (
     OrderRequest,
     PortfolioSnapshot,
     RandomTrader,
+    Strategy,
 )
 from speedbump.data.models import Bar
 from speedbump.data.synthetic import generate_synthetic
@@ -27,8 +28,10 @@ CAPITAL = 1_000_000  # $10,000.00
 COSTS = CostModel(fee_fixed_cents=100, slippage_bps=Decimal(10))  # $1 per trade, 0.10%
 
 
-def result_of(strategy: object, bars: tuple[Bar, ...] = HAND_BARS, costs: CostModel = COSTS):  # type: ignore[no-untyped-def]
-    run = run_engine(bars, strategy, CAPITAL, costs)  # type: ignore[arg-type]
+def result_of(
+    strategy: Strategy, bars: tuple[Bar, ...] = HAND_BARS, costs: CostModel = COSTS
+) -> tuple[EngineRun, BacktestResult]:
+    run = run_engine(bars, strategy, CAPITAL, costs)
     return run, summarize(run, "s", {}, "HAND", "checksum", False, "all", costs)
 
 
@@ -83,7 +86,7 @@ def test_round_trip_matches_hand_calculation() -> None:
 def test_cash_strategy_keeps_equity_constant() -> None:
     run, r = result_of(CashOnly())
     assert {e.equity_cents for e in run.equity_curve} == {CAPITAL}
-    assert (r.net_return, r.gross_return, r.max_drawdown) == (0, 0, 0)
+    assert (r.net_return, r.gross_return, r.max_drawdown) == (Decimal(0),) * 3
     assert r.fills == () and r.total_fees_cents == 0
 
 

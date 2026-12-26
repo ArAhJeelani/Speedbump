@@ -155,8 +155,7 @@ def test_accounting_identity_and_no_money_creation(
         assert p.equity_cents(mark_price) == (
             cash + p.realized_pnl_cents + p.unrealized_pnl_cents(mark_price)
         )
-        # Money only leaves through fees and price changes: valued at each fill's own
-        # price, total wealth can only have gone down by the fees paid.
+    # No money is created: cash moved by exactly the traded value minus the fees.
     traded_value = sum(f.quantity * f.price_cents * (1 if f.side is Side.SELL else -1)
                        for f in p.fills)
     assert p.cash_cents == cash + traded_value - p.fees_cents
