@@ -137,11 +137,12 @@ Two costs are modelled:
 - **Slippage:** you rarely trade at exactly the quoted price. Buyers pay a little more
   and sellers get a little less (`--slippage-bps`, applied to the open).
 
-Costs are paid **on every trade**, so they punish frequent trading. In the synthetic
-smoke run on the validation split, at $1 + 1 bp fees and 5 bps slippage:
+Costs are paid **on every trade**, so they punish frequent trading. The README
+quick-start runs both strategies on the synthetic validation split, at $1 + 1 bp fees
+and 5 bps slippage:
 - the random strategy made 11 trades and lost 0.82 percentage points to costs (gross
   −8.19% vs net −9.01%);
-- buy-and-hold made 1 trade and lost 0.06 points (−7.90% vs −7.96%).
+- buy-and-hold made 1 trade and lost 0.07 points (−7.90% vs −7.97%).
 
 These are synthetic numbers that only illustrate the mechanics, but the lesson is
 general: a strategy that looks good before costs can lose money after them. That's why

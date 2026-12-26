@@ -12,7 +12,8 @@ simple and readable beats clever.
 .venv\Scripts\python -m pytest
 ```
 Data: `python -m speedbump data {import,synth,validate,verify,stats,split,formats}`
-Benchmark: `python scripts/bench_data.py`
+Backtest: `python -m speedbump backtest DATASET.csv --strategy {buy-and-hold,cash,random}`
+Benchmarks: `python scripts/bench_data.py`, `python scripts/bench_backtest.py [--profile]`
 Phase 0: `python -m speedbump demo --seed 42 --orders 200`, `python -m speedbump gui`
 
 ## Hard rules
@@ -32,14 +33,21 @@ Phase 0: `python -m speedbump demo --seed 42 --orders 200`, `python -m speedbump
   docs must come from a command in this repo.
 - Never weaken, skip, or delete a test to make it pass. Fix the code or ask.
 - Respect data provider terms: `/data/` is git-ignored; never commit downloaded data.
+  `/results/` (backtest outputs) is git-ignored too.
+- Backtester money is integer cents. Buy fills round up, sell fills round down, fee bps
+  round up (never flatter results). Signals at close t fill at open t+1, never earlier.
+- The held-out test partition is locked (`--use-test-set`); never tune on it.
+- Keep the backtester separate from the Phase 0 order book (bars cannot rebuild a book).
 - Comments explain *why*, not *what*. No unused abstractions, web app, or database.
 - Small local commits with clear messages. Do not push.
 
 ## Phases
 - Phase 0 (done, kept): continuous limit order book, generator, terminal demo, GUI.
 - Phase 1 (done): historical market data foundation (`src/speedbump/data/`).
-- Phase 2 (next, not started): custom event-driven backtesting engine consuming
-  `ResearchSplit`. Do not start without the owner's go-ahead.
+- Backtesting engine (done): `src/speedbump/backtest/`, baseline strategies only
+  (buy-and-hold, cash, seeded random). Single asset, long only, whole shares.
+- Next (not started): real dataset + momentum / mean-reversion / breakout strategies.
+  Do not start without the owner's go-ahead. No ML, live trading, or brokers.
 
 ## Layout
 - `src/speedbump/data/models.py`: Bar, DatasetMetadata, MarketDataset, ValidationResult,
@@ -50,5 +58,9 @@ Phase 0: `python -m speedbump demo --seed 42 --orders 200`, `python -m speedbump
 - `src/speedbump/data/synthetic.py`, `stats.py`, `cli.py`
 - `src/speedbump/{orders,book,generator,demo,session,gui,cli}.py`: Phase 0 exchange
   (GUI tests share one Tk root; many Tk() roots in one process is flaky on Windows)
-- `tests/test_data_*.py`: Phase 1 tests; `tests/data_helpers.py`: shared fixtures
-- `docs/PHASE1.md`: Phase 1 design doc; `docs/EXCHANGE.md`, `docs/LEARN.md`: Phase 0
+- `src/speedbump/backtest/`: costs, portfolio, strategy (Protocol + History), engine
+  (day loop), results (metrics + JSON/CSV export), runner (partition + test lock), cli
+- `tests/test_data_*.py`, `tests/test_backtest_*.py`; shared fixtures in
+  `tests/data_helpers.py` and `tests/backtest_helpers.py` (HAND_BARS: hand-calculated)
+- `docs/PHASE1.md` (data), `docs/BACKTESTING.md` (engine), `docs/EXCHANGE.md` and
+  `docs/LEARN.md` (Phase 0)
