@@ -11,3 +11,5 @@ dist/
 # Market data: provider terms (e.g. Tiingo) forbid redistributing downloaded data.
 # Keep datasets local; regenerate synthetic ones with `speedbump data synth`.
 /data/
+# Backtest outputs: regenerate with `speedbump backtest`.
+/results/
