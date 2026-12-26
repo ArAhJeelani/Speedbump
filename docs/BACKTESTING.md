@@ -183,8 +183,9 @@ n = number of bars, F = number of fills.
 
 Measured with `python scripts/bench_backtest.py` on a Windows ARM laptop (Snapdragon,
 Python 3.13): about 270k–350k bars per second, depending on size and strategy, so 40
-years of daily data replays in about 35 ms. Profiling shows no single hotspot (§9 of the
-README has the numbers), so nothing was optimized.
+years of daily data replays in about 35 ms. Profiling (`--profile`) shows no single
+hotspot: about a third of the time is the loop itself and a quarter is valuing the
+portfolio with `Decimal`. So nothing was optimized.
 
 ## 9. Worked example: one complete trade
 
