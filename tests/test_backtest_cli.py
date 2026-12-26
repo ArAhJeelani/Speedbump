@@ -8,8 +8,9 @@ from pathlib import Path
 import pytest
 
 from speedbump.backtest.costs import CostModel
+from speedbump.backtest.registry import make_strategy
 from speedbump.backtest.runner import TestSetLocked, run_backtest, select_bars
-from speedbump.backtest.strategy import CashOnly, make_strategy
+from speedbump.backtest.strategy import CashOnly
 from speedbump.cli import main
 from speedbump.data.storage import metadata_path, save_dataset
 from speedbump.data.synthetic import generate_synthetic
@@ -46,7 +47,8 @@ def test_make_strategy_rules() -> None:
     with pytest.raises(ValueError, match="explicit --seed"):
         make_strategy("random")
     with pytest.raises(ValueError, match="unknown strategy"):
-        make_strategy("momentum")
+        make_strategy("neural-net")  # out of scope by design
+    assert make_strategy("momentum").name == "momentum"  # implemented in Phase 3
     with pytest.raises(ValueError):
         make_strategy("random", seed=1, trade_probability=1.5)
 

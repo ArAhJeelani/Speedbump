@@ -128,6 +128,7 @@ def test_strategy_sees_exactly_the_bars_up_to_today() -> None:
 def test_future_bars_are_not_reachable_from_history() -> None:
     class Peeker:
         name = "peeker"
+        warmup_bars = 0
 
         def parameters(self) -> dict[str, object]:
             return {}

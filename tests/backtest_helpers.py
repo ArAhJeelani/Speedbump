@@ -27,6 +27,7 @@ class Scripted:
     """Sends a fixed order on given days (index into the replay, 0-based)."""
 
     name = "scripted"
+    warmup_bars = 0
 
     def __init__(self, plan: dict[int, OrderRequest]) -> None:
         self.plan = plan
@@ -45,6 +46,7 @@ class PriceFollower:
     meaningful subject for look-ahead tests (unlike the random strategy)."""
 
     name = "price-follower"
+    warmup_bars = 0
 
     def __init__(self) -> None:
         self.decisions: list[tuple[dt.date, Side | None]] = []

@@ -4,7 +4,12 @@ import argparse
 import sys
 from collections.abc import Sequence
 
-from speedbump.backtest.cli import add_backtest_command, run_backtest_command
+from speedbump.backtest.cli import (
+    add_backtest_command,
+    add_experiment_command,
+    run_backtest_command,
+    run_experiment_command,
+)
 from speedbump.data.cli import add_data_commands, run_data_command
 from speedbump.demo import run_demo
 
@@ -16,6 +21,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     add_data_commands(commands)
     add_backtest_command(commands)
+    add_experiment_command(commands)
 
     demo = commands.add_parser("demo", help="replay seeded random orders through the book")
     demo.add_argument("--seed", type=int, default=42, help="random seed (default 42)")
@@ -31,6 +37,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_data_command(args)
     if args.command == "backtest":
         return run_backtest_command(args)
+    if args.command == "experiment":
+        return run_experiment_command(args)
     if args.command == "gui":
         # Imported here so the terminal demo still works where tkinter is missing.
         from speedbump.gui import run_gui
