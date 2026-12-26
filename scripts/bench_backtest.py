@@ -22,6 +22,7 @@ from decimal import Decimal
 
 from speedbump.backtest.costs import CostModel
 from speedbump.backtest.engine import run_engine
+from speedbump.backtest.signals import Breakout, MeanReversion, Momentum, TrendFollowing
 from speedbump.backtest.strategy import BuyAndHold, RandomTrader, Strategy
 from speedbump.data.models import Bar
 from speedbump.data.synthetic import generate_synthetic
@@ -33,6 +34,10 @@ COSTS = CostModel(fee_fixed_cents=100, fee_bps=Decimal(1), slippage_bps=Decimal(
 STRATEGIES: dict[str, Callable[[], Strategy]] = {
     "buy-and-hold": BuyAndHold,
     "random(p=0.05)": lambda: RandomTrader(seed=1, trade_probability=0.05),
+    "trend(50/200)": TrendFollowing,
+    "mean-rev(20)": MeanReversion,
+    "momentum(126)": Momentum,
+    "breakout(55/20)": Breakout,
 }
 
 
