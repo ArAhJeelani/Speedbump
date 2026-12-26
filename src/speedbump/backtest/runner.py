@@ -3,7 +3,14 @@
 The held-out test partition (and "all", which contains it) is refused unless the caller
 explicitly sets use_test_set=True. Strategies are developed on train and tuned on
 validation; the test set is for one final evaluation, so it must be a deliberate choice.
+
+Warm-up: a strategy evaluated on validation may initialise its indicators on the last
+train bars before validation starts. Those bars are strictly earlier (no future data),
+produce no trades, and are excluded from returns. Using past prices to compute an
+indicator is not tuning, so this does not leak the evaluation period.
 """
+
+import bisect
 
 from speedbump.backtest.costs import CostModel
 from speedbump.backtest.engine import run_engine
@@ -38,6 +45,13 @@ def select_bars(dataset: MarketDataset, partition: str, use_test_set: bool) -> t
     ].bars
 
 
+def warmup_bars(dataset: MarketDataset, first_eval_bar: Bar, count: int) -> tuple[Bar, ...]:
+    """Up to `count` bars immediately before `first_eval_bar` (fewer if none exist)."""
+    dates = [b.date for b in dataset.bars]
+    start = bisect.bisect_left(dates, first_eval_bar.date)  # O(log n) on sorted dates
+    return dataset.bars[max(0, start - count):start]
+
+
 def run_backtest(
     dataset: MarketDataset,
     strategy: Strategy,
@@ -47,7 +61,9 @@ def run_backtest(
     use_test_set: bool = False,
 ) -> BacktestResult:
     bars = select_bars(dataset, partition, use_test_set)
-    run = run_engine(bars, strategy, initial_cash_cents, costs)
+    warmup = warmup_bars(dataset, bars[0], strategy.warmup_bars)
+    run = run_engine(bars, strategy, initial_cash_cents, costs, warmup)
     m = dataset.metadata
     return summarize(run, strategy.name, strategy.parameters(), m.symbol, m.checksum,
-                     m.is_synthetic, partition, costs)
+                     m.is_synthetic, partition, costs,
+                     warmup_used=len(warmup), warmup_needed=strategy.warmup_bars)

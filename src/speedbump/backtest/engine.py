@@ -53,15 +53,29 @@ class EngineRun:
 
 
 def run_engine(
-    bars: Sequence[Bar], strategy: Strategy, initial_cash_cents: int, costs: CostModel
+    bars: Sequence[Bar],
+    strategy: Strategy,
+    initial_cash_cents: int,
+    costs: CostModel,
+    warmup: Sequence[Bar] = (),
 ) -> EngineRun:
+    """Replay `bars`. `warmup` bars, which must all be strictly earlier, are shown to the
+    strategy first so its indicators can initialise; any orders it returns during
+    warm-up are discarded, and warm-up days are not part of the equity curve."""
     if not bars:
         raise ValueError("cannot backtest on zero bars")
+    if warmup and warmup[-1].date >= bars[0].date:
+        raise ValueError("warm-up bars must all be earlier than the first evaluation bar")
     portfolio = Portfolio(initial_cash_cents)
     history = History()
     pending: list[PendingOrder] = []
     rejected: list[RejectedOrder] = []
     curve: list[EquityPoint] = []
+
+    flat = PortfolioSnapshot(initial_cash_cents, 0)
+    for bar in warmup:
+        history._append(bar)
+        strategy.on_bar(history, flat)  # indicators learn the past; the order is ignored
 
     for bar in bars:
         # 1. OPEN: yesterday's decisions meet today's first price.

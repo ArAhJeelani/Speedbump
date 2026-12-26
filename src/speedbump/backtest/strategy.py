@@ -67,6 +67,9 @@ class History:
 
 class Strategy(Protocol):
     name: str
+    # How many strictly earlier bars the strategy needs to initialise its indicators.
+    # The engine feeds them before the evaluation period; they never produce trades.
+    warmup_bars: int
 
     def parameters(self) -> dict[str, ParamValue]:
         """Everything needed to reproduce this strategy, recorded in the results."""
@@ -80,20 +83,22 @@ class BuyAndHold:
     """Invest everything at the first opportunity and never sell: the passive benchmark."""
 
     name = "buy-and-hold"
+    warmup_bars = 0
 
     def parameters(self) -> dict[str, ParamValue]:
         return {}
 
     def on_bar(self, history: History, portfolio: PortfolioSnapshot) -> OrderRequest | None:
-        if len(history) == 1:  # first day: buy at the first open we are allowed to use
-            return OrderRequest(Side.BUY)
-        return None
+        # "Buy whenever flat" rather than "buy on day one": with warm-up bars, day one is
+        # not the first evaluation day. After the fill it holds forever.
+        return OrderRequest(Side.BUY) if portfolio.shares == 0 else None
 
 
 class CashOnly:
     """Never trade. Any equity change would reveal an accounting bug."""
 
     name = "cash"
+    warmup_bars = 0
 
     def parameters(self) -> dict[str, ParamValue]:
         return {}
@@ -110,6 +115,7 @@ class RandomTrader:
     """
 
     name = "random"
+    warmup_bars = 0
 
     def __init__(self, seed: int, trade_probability: float = 0.05) -> None:
         if not 0 <= trade_probability <= 1:
@@ -127,19 +133,3 @@ class RandomTrader:
         if self._rng.random() >= self.trade_probability:
             return None
         return OrderRequest(Side.SELL if portfolio.shares > 0 else Side.BUY)
-
-
-STRATEGIES = ("buy-and-hold", "cash", "random")
-
-
-def make_strategy(name: str, seed: int | None = None,
-                  trade_probability: float = 0.05) -> Strategy:
-    if name == "buy-and-hold":
-        return BuyAndHold()
-    if name == "cash":
-        return CashOnly()
-    if name == "random":
-        if seed is None:
-            raise ValueError("the random strategy needs an explicit --seed")
-        return RandomTrader(seed, trade_probability)
-    raise ValueError(f"unknown strategy {name!r}; choose from {', '.join(STRATEGIES)}")
